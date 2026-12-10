@@ -1,6 +1,6 @@
-# Edemy — Full-Stack LMS
+# LMS-platform (Edemy)
 
-A full-stack Learning Management System (LMS) built with the MERN stack, Clerk authentication, Stripe payments, and Cloudinary media storage.
+A full-stack Learning Management System (LMS) platform built with the MERN stack, Clerk authentication, Stripe payments, and Cloudinary media storage.
 
 ## Tech Stack
 

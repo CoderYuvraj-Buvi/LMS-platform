@@ -1,5 +1,7 @@
 # Dependencies
 node_modules/
+jspm_packages/
+bower_components/
 
 # Environment variables
 .env
@@ -9,6 +11,16 @@ node_modules/
 # Build outputs
 dist/
 dist-ssr/
+.next/
+out/
+.nuxt/
+.output/
+.nitro/
+.vite/
+.astro/
+.turbo/
+.parcel-cache/
+.cache/
 
 # Logs
 logs/
@@ -18,6 +30,23 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Runtime & coverage data
+pids
+*.pid
+*.seed
+*.pid.lock
+coverage/
+*.lcov
+.nyc_output/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+.node_repl_history
+*.tgz
+.yarn-integrity
+.pnpm-store/
 
 # Editor & OS files
 .DS_Store
