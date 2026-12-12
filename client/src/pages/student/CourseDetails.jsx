@@ -7,7 +7,9 @@ import { AppContext } from '../../context/AppContext';
 import { toast } from 'react-toastify';
 import humanizeDuration from 'humanize-duration'
 import YouTube from 'react-youtube';
-import { useAuth } from '@clerk/clerk-react';
+// Disconnected Clerk hook for local demo mode (preserved):
+// import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '../../context/DemoAuthContext';
 import Loading from '../../components/student/Loading';
 
 const CourseDetails = () => {
@@ -18,7 +20,7 @@ const CourseDetails = () => {
   const [playerData, setPlayerData] = useState(null)
   const [isAlreadyEnrolled, setIsAlreadyEnrolled] = useState(false)
 
-  const { backendUrl, currency, userData, calculateChapterTime, calculateCourseDuration, calculateRating, calculateNoOfLectures } = useContext(AppContext)
+  const { backendUrl, currency, userData, fetchUserData, fetchUserEnrolledCourses, fetchAllCourses, navigate, calculateChapterTime, calculateCourseDuration, calculateRating, calculateNoOfLectures } = useContext(AppContext)
   const { getToken } = useAuth()
 
 
@@ -72,8 +74,13 @@ const CourseDetails = () => {
       )
 
       if (data.success) {
-        const { session_url } = data
-        window.location.replace(session_url)
+        if (data.session_url) {
+          window.location.replace(data.session_url)
+        } else {
+          toast.success(data.message || 'Enrolled successfully!')
+          await Promise.all([fetchUserData(), fetchUserEnrolledCourses(), fetchAllCourses()])
+          navigate('/my-enrollments')
+        }
       } else {
         toast.error(data.message)
       }

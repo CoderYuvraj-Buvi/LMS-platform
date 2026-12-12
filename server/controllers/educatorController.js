@@ -1,21 +1,32 @@
-import { v2 as cloudinary } from 'cloudinary'
-import Course from '../models/Course.js';
-import { Purchase } from '../models/Purchase.js';
-import User from '../models/User.js';
-import { clerkClient } from '@clerk/express'
+// Disconnected Cloudinary, MongoDB models, and Clerk for demo mode (preserved):
+// import { v2 as cloudinary } from 'cloudinary'
+// import Course from '../models/Course.js';
+// import { Purchase } from '../models/Purchase.js';
+// import User from '../models/User.js';
+// import { clerkClient } from '@clerk/express'
+import { readDemoDB, writeDemoDB } from '../configs/demoDb.js'
 
-// update role to educator
+// Update role to educator (Demo DB)
 export const updateRoleToEducator = async (req, res) => {
 
     try {
 
         const userId = req.auth.userId
 
-        await clerkClient.users.updateUserMetadata(userId, {
-            publicMetadata: {
-                role: 'educator',
-            },
-        })
+        // Original Clerk metadata update (disconnected):
+        // await clerkClient.users.updateUserMetadata(userId, {
+        //     publicMetadata: { role: 'educator' },
+        // })
+
+        const db = readDemoDB()
+        const user = db.users.find((u) => u._id === userId)
+
+        if (!user) {
+            return res.json({ success: false, message: 'User Not Found' })
+        }
+
+        user.role = 'educator'
+        writeDemoDB(db)
 
         res.json({ success: true, message: 'You can publish a course now' })
 
@@ -25,34 +36,41 @@ export const updateRoleToEducator = async (req, res) => {
 
 }
 
-// Add New Course
+// Add New Course (Demo DB, uses fallback local thumbnail instead of Cloudinary)
 export const addCourse = async (req, res) => {
 
     try {
 
         const { courseData } = req.body
-
         const imageFile = req.file
-
         const educatorId = req.auth.userId
 
         if (!imageFile) {
             return res.json({ success: false, message: 'Thumbnail Not Attached' })
         }
 
-        const parsedCourseData = await JSON.parse(courseData)
+        const parsedCourseData = JSON.parse(courseData)
 
-        parsedCourseData.educator = educatorId
+        // Original Cloudinary upload (disconnected):
+        // const imageUpload = await cloudinary.uploader.upload(imageFile.path)
+        // newCourse.courseThumbnail = imageUpload.secure_url
 
-        const newCourse = await Course.create(parsedCourseData)
+        const db = readDemoDB()
+        const newCourse = {
+            _id: `course_${Date.now()}`,
+            ...parsedCourseData,
+            educator: educatorId,
+            isPublished: true,
+            courseThumbnail: '/images/course_1.png',
+            courseRatings: [],
+            enrolledStudents: [],
+            createdAt: new Date().toISOString()
+        }
 
-        const imageUpload = await cloudinary.uploader.upload(imageFile.path)
+        db.courses.push(newCourse)
+        writeDemoDB(db)
 
-        newCourse.courseThumbnail = imageUpload.secure_url
-
-        await newCourse.save()
-
-        res.json({ success: true, message: 'Course Added' })
+        res.json({ success: true, message: 'Course Added (Demo Mode)' })
 
     } catch (error) {
 
@@ -66,8 +84,8 @@ export const getEducatorCourses = async (req, res) => {
     try {
 
         const educator = req.auth.userId
-
-        const courses = await Course.find({ educator })
+        const db = readDemoDB()
+        const courses = db.courses.filter((c) => c.educator === educator)
 
         res.json({ success: true, courses })
 
@@ -76,33 +94,35 @@ export const getEducatorCourses = async (req, res) => {
     }
 }
 
-// Get Educator Dashboard Data ( Total Earning, Enrolled Students, No. of Courses)
+// Get Educator Dashboard Data (Total Earning, Enrolled Students, No. of Courses)
 export const educatorDashboardData = async (req, res) => {
     try {
         const educator = req.auth.userId;
+        const db = readDemoDB();
 
-        const courses = await Course.find({ educator });
-
+        const courses = db.courses.filter((c) => c.educator === educator);
         const totalCourses = courses.length;
+        const courseIds = new Set(courses.map((course) => course._id));
 
-        const courseIds = courses.map(course => course._id);
+        // Calculate total earnings from completed purchases
+        const purchases = db.purchases.filter(
+            (purchase) => courseIds.has(purchase.courseId) && purchase.status === 'completed'
+        );
 
-        // Calculate total earnings from purchases
-        const purchases = await Purchase.find({
-            courseId: { $in: courseIds },
-            status: 'completed'
-        });
+        const totalEarnings = purchases.reduce((sum, purchase) => sum + Number(purchase.amount), 0);
 
-        const totalEarnings = purchases.reduce((sum, purchase) => sum + purchase.amount, 0);
-
-        // Collect unique enrolled student IDs with their course titles
+        // Collect enrolled students with their course titles
         const enrolledStudentsData = [];
         for (const course of courses) {
-            const students = await User.find({
-                _id: { $in: course.enrolledStudents }
-            }, 'name imageUrl');
+            const students = db.users
+                .filter((u) => course.enrolledStudents.includes(u._id))
+                .map((u) => ({
+                    _id: u._id,
+                    name: u.name,
+                    imageUrl: u.imageUrl
+                }));
 
-            students.forEach(student => {
+            students.forEach((student) => {
                 enrolledStudentsData.push({
                     courseTitle: course.courseTitle,
                     student
@@ -127,25 +147,32 @@ export const educatorDashboardData = async (req, res) => {
 export const getEnrolledStudentsData = async (req, res) => {
     try {
         const educator = req.auth.userId;
+        const db = readDemoDB();
 
-        // Fetch all courses created by the educator
-        const courses = await Course.find({ educator });
+        const courses = db.courses.filter((c) => c.educator === educator);
+        const courseMap = new Map(courses.map((course) => [course._id, course]));
 
-        // Get the list of course IDs
-        const courseIds = courses.map(course => course._id);
+        const purchases = db.purchases.filter(
+            (purchase) => courseMap.has(purchase.courseId) && purchase.status === 'completed'
+        );
 
-        // Fetch purchases with user and course data
-        const purchases = await Purchase.find({
-            courseId: { $in: courseIds },
-            status: 'completed'
-        }).populate('userId', 'name imageUrl').populate('courseId', 'courseTitle');
-
-        // enrolled students data
-        const enrolledStudents = purchases.map(purchase => ({
-            student: purchase.userId,
-            courseTitle: purchase.courseId.courseTitle,
-            purchaseDate: purchase.createdAt
-        }));
+        const enrolledStudents = purchases.map((purchase) => {
+            const student = db.users.find((u) => u._id === purchase.userId) || {
+                _id: purchase.userId,
+                name: 'Demo Student',
+                imageUrl: '/images/profile_img.png'
+            };
+            const course = courseMap.get(purchase.courseId);
+            return {
+                student: {
+                    _id: student._id,
+                    name: student.name,
+                    imageUrl: student.imageUrl
+                },
+                courseTitle: course?.courseTitle || 'Course',
+                purchaseDate: purchase.createdAt
+            };
+        });
 
         res.json({
             success: true,

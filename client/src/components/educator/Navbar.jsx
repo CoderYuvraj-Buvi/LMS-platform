@@ -2,7 +2,9 @@ import React, { useContext } from 'react';
 import { assets } from '../../assets/assets';
 import { Link } from 'react-router-dom';
 import { AppContext } from '../../context/AppContext';
-import { UserButton, useUser } from '@clerk/clerk-react';
+// Disconnected Clerk UI/hooks for local demo mode (preserved):
+// import { UserButton, useUser } from '@clerk/clerk-react';
+import { UserButton, useUser } from '../../context/DemoAuthContext';
 
 const Navbar = ({ bgColor }) => {
 

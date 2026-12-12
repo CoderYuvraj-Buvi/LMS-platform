@@ -1,9 +1,12 @@
 import express from 'express'
-import { addUserRating, getUserCourseProgress, getUserData, purchaseCourse, updateUserCourseProgress, userEnrolledCourses } from '../controllers/userController.js';
+import { addUserRating, demoLogin, getUserCourseProgress, getUserData, purchaseCourse, updateUserCourseProgress, userEnrolledCourses } from '../controllers/userController.js';
 import { protectUser } from '../middlewares/authMiddleware.js';
 
 
 const userRouter = express.Router()
+
+// Basic Demo Login (no authentication)
+userRouter.post('/demo-login', demoLogin)
 
 // Get user Data
 userRouter.get('/data', protectUser, getUserData)

@@ -1,18 +1,57 @@
-import Course from "../models/Course.js"
-import { CourseProgress } from "../models/CourseProgress.js"
-import { Purchase } from "../models/Purchase.js"
-import User from "../models/User.js"
-import stripe from "stripe"
+// Disconnected MongoDB models & Stripe for demo mode (preserved):
+// import Course from "../models/Course.js"
+// import { CourseProgress } from "../models/CourseProgress.js"
+// import { Purchase } from "../models/Purchase.js"
+// import User from "../models/User.js"
+// import stripe from "stripe"
+import { readDemoDB, writeDemoDB } from "../configs/demoDb.js"
 
+// Basic Demo Login (no authentication / password required)
+export const demoLogin = async (req, res) => {
+    try {
+        const { userId, name, email, role } = req.body || {}
+        const db = readDemoDB()
 
+        let user = null
+        if (userId) {
+            user = db.users.find((u) => u._id === userId)
+        } else if (email) {
+            user = db.users.find((u) => u.email.toLowerCase() === String(email).toLowerCase())
+        }
+
+        if (!user) {
+            const normalizedRole = role === 'educator' ? 'educator' : 'student'
+            const newId = `user_demo_${Date.now()}`
+            user = {
+                _id: newId,
+                name: name?.trim() || 'Guest User',
+                email: email?.trim() || `${newId}@edemy.demo`,
+                imageUrl: normalizedRole === 'educator' ? '/images/profile_img2.png' : '/images/profile_img.png',
+                role: normalizedRole,
+                enrolledCourses: ['605c72efb3f1c2b1f8e4e1a1']
+            }
+            db.users.push(user)
+
+            const starterCourse = db.courses.find((c) => c._id === '605c72efb3f1c2b1f8e4e1a1')
+            if (starterCourse && !starterCourse.enrolledStudents.includes(user._id)) {
+                starterCourse.enrolledStudents.push(user._id)
+            }
+            writeDemoDB(db)
+        }
+
+        res.json({ success: true, user })
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
 
 // Get User Data
 export const getUserData = async (req, res) => {
     try {
 
         const userId = req.auth.userId
-
-        const user = await User.findById(userId)
+        const db = readDemoDB()
+        const user = db.users.find((u) => u._id === userId)
 
         if (!user) {
             return res.json({ success: false, message: 'User Not Found' })
@@ -25,61 +64,53 @@ export const getUserData = async (req, res) => {
     }
 }
 
-// Purchase Course 
+// Purchase Course (Stripe disconnected — enrolls directly in demo database)
 export const purchaseCourse = async (req, res) => {
 
     try {
 
         const { courseId } = req.body
-        const { origin } = req.headers
-
-
         const userId = req.auth.userId
 
-        const courseData = await Course.findById(courseId)
-        const userData = await User.findById(userId)
+        const db = readDemoDB()
+        const courseData = db.courses.find((c) => c._id === courseId)
+        const userData = db.users.find((u) => u._id === userId)
 
         if (!userData || !courseData) {
             return res.json({ success: false, message: 'Data Not Found' })
         }
 
-        const purchaseData = {
+        const amount = Number((courseData.coursePrice - courseData.discount * courseData.coursePrice / 100).toFixed(2))
+
+        const newPurchase = {
+            _id: `purchase_${Date.now()}`,
             courseId: courseData._id,
             userId,
-            amount: Number((courseData.coursePrice - courseData.discount * courseData.coursePrice / 100).toFixed(2)),
+            amount,
+            status: 'completed',
+            createdAt: new Date().toISOString()
+        }
+        db.purchases.push(newPurchase)
+
+        if (!courseData.enrolledStudents.includes(userData._id)) {
+            courseData.enrolledStudents.push(userData._id)
+        }
+        if (!userData.enrolledCourses.includes(courseData._id)) {
+            userData.enrolledCourses.push(courseData._id)
         }
 
-        const newPurchase = await Purchase.create(purchaseData)
+        writeDemoDB(db)
 
-        // Stripe Gateway Initialize
-        const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
+        // Original Stripe Checkout flow (disconnected):
+        // const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
+        // const session = await stripeInstance.checkout.sessions.create({ ... })
+        // res.json({ success: true, session_url: session.url });
 
-        const currency = process.env.CURRENCY.toLocaleLowerCase()
-
-        // Creating line items to for Stripe
-        const line_items = [{
-            price_data: {
-                currency,
-                product_data: {
-                    name: courseData.courseTitle
-                },
-                unit_amount: Math.round(newPurchase.amount * 100)
-            },
-            quantity: 1
-        }]
-
-        const session = await stripeInstance.checkout.sessions.create({
-            success_url: `${origin}/loading/my-enrollments`,
-            cancel_url: `${origin}/`,
-            line_items: line_items,
-            mode: 'payment',
-            metadata: {
-                purchaseId: newPurchase._id.toString()
-            }
+        res.json({
+            success: true,
+            enrolled: true,
+            message: 'Enrolled successfully (Demo Mode — Stripe disconnected)'
         })
-
-        res.json({ success: true, session_url: session.url });
-
 
     } catch (error) {
         res.json({ success: false, message: error.message });
@@ -92,15 +123,18 @@ export const userEnrolledCourses = async (req, res) => {
     try {
 
         const userId = req.auth.userId
-
-        const userData = await User.findById(userId)
-            .populate('enrolledCourses')
+        const db = readDemoDB()
+        const userData = db.users.find((u) => u._id === userId)
 
         if (!userData) {
             return res.json({ success: false, message: 'User Not Found' })
         }
 
-        res.json({ success: true, enrolledCourses: userData.enrolledCourses })
+        const enrolledCourses = userData.enrolledCourses
+            .map((courseId) => db.courses.find((c) => c._id === courseId))
+            .filter(Boolean)
+
+        res.json({ success: true, enrolledCourses })
 
     } catch (error) {
         res.json({ success: false, message: error.message })
@@ -114,10 +148,10 @@ export const updateUserCourseProgress = async (req, res) => {
     try {
 
         const userId = req.auth.userId
-
         const { courseId, lectureId } = req.body
 
-        const progressData = await CourseProgress.findOne({ userId, courseId })
+        const db = readDemoDB()
+        let progressData = db.courseProgress.find((p) => p.userId === userId && p.courseId === courseId)
 
         if (progressData) {
 
@@ -126,18 +160,20 @@ export const updateUserCourseProgress = async (req, res) => {
             }
 
             progressData.lectureCompleted.push(lectureId)
-            await progressData.save()
 
         } else {
 
-            await CourseProgress.create({
+            db.courseProgress.push({
+                _id: `progress_${Date.now()}`,
                 userId,
                 courseId,
+                completed: false,
                 lectureCompleted: [lectureId]
             })
 
         }
 
+        writeDemoDB(db)
         res.json({ success: true, message: 'Progress Updated' })
 
     } catch (error) {
@@ -146,16 +182,16 @@ export const updateUserCourseProgress = async (req, res) => {
 
 }
 
-// get User Course Progress
+// Get User Course Progress
 export const getUserCourseProgress = async (req, res) => {
 
     try {
 
         const userId = req.auth.userId
-
         const { courseId } = req.body
 
-        const progressData = await CourseProgress.findOne({ userId, courseId })
+        const db = readDemoDB()
+        const progressData = db.courseProgress.find((p) => p.userId === userId && p.courseId === courseId) || null
 
         res.json({ success: true, progressData })
 
@@ -171,38 +207,33 @@ export const addUserRating = async (req, res) => {
     const userId = req.auth.userId;
     const { courseId, rating } = req.body;
 
-    // Validate inputs
     if (!courseId || !userId || !rating || rating < 1 || rating > 5) {
         return res.json({ success: false, message: 'InValid Details' });
     }
 
     try {
-        // Find the course by ID
-        const course = await Course.findById(courseId);
+        const db = readDemoDB()
+        const course = db.courses.find((c) => c._id === courseId);
 
         if (!course) {
             return res.json({ success: false, message: 'Course not found.' });
         }
 
-        const user = await User.findById(userId);
+        const user = db.users.find((u) => u._id === userId);
 
         if (!user || !user.enrolledCourses.includes(courseId)) {
             return res.json({ success: false, message: 'User has not purchased this course.' });
         }
 
-        // Check is user already rated
-        const existingRatingIndex = course.courseRatings.findIndex(r => r.userId === userId);
+        const existingRatingIndex = course.courseRatings.findIndex((r) => r.userId === userId);
 
         if (existingRatingIndex > -1) {
-            // Update the existing rating
             course.courseRatings[existingRatingIndex].rating = rating;
         } else {
-            // Add a new rating
             course.courseRatings.push({ userId, rating });
         }
 
-        await course.save();
-
+        writeDemoDB(db)
         return res.json({ success: true, message: 'Rating added' });
     } catch (error) {
         return res.json({ success: false, message: error.message });

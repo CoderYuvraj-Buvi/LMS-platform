@@ -2,7 +2,9 @@ import axios from "axios";
 import { createContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { useAuth, useUser } from "@clerk/clerk-react";
+// Disconnected Clerk hooks for local demo mode (preserved):
+// import { useAuth, useUser } from "@clerk/clerk-react";
+import { useAuth, useDemoAuth, useUser } from "./DemoAuthContext";
 import humanizeDuration from "humanize-duration";
 
 export const AppContext = createContext()
@@ -15,6 +17,7 @@ export const AppContextProvider = (props) => {
     const navigate = useNavigate()
     const { getToken } = useAuth()
     const { user } = useUser()
+    const { updateDemoRole } = useDemoAuth() || {}
 
     const [showLogin, setShowLogin] = useState(false)
     const [isEducator,setIsEducator] = useState(false)
@@ -48,6 +51,8 @@ export const AppContextProvider = (props) => {
 
             if (user.publicMetadata.role === 'educator') {
                 setIsEducator(true)
+            } else {
+                setIsEducator(false)
             }
 
             const token = await getToken();
@@ -57,6 +62,10 @@ export const AppContextProvider = (props) => {
 
             if (data.success) {
                 setUserData(data.user)
+                if (data.user?.role === 'educator') {
+                    setIsEducator(true)
+                    updateDemoRole?.('educator')
+                }
             } else {
                 toast.error(data.message)
             }
@@ -144,13 +153,17 @@ export const AppContextProvider = (props) => {
         if (user) {
             fetchUserData()
             fetchUserEnrolledCourses()
+        } else {
+            setUserData(null)
+            setEnrolledCourses([])
+            setIsEducator(false)
         }
     }, [user])
 
     const value = {
         showLogin, setShowLogin,
         backendUrl, currency, navigate,
-        userData, setUserData, getToken,
+        userData, setUserData, fetchUserData, getToken,
         allCourses, fetchAllCourses,
         enrolledCourses, fetchUserEnrolledCourses,
         calculateChapterTime, calculateCourseDuration,

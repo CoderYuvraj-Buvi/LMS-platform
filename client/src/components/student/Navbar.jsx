@@ -2,7 +2,9 @@ import React, { useContext } from 'react';
 import { assets } from '../../assets/assets';
 import { Link, useLocation } from 'react-router-dom';
 import { AppContext } from '../../context/AppContext';
-import { useClerk, UserButton, useUser } from '@clerk/clerk-react';
+// Disconnected Clerk UI/hooks for local demo mode (preserved):
+// import { useClerk, UserButton, useUser } from '@clerk/clerk-react';
+import { useClerk, UserButton, useDemoAuth, useUser } from '../../context/DemoAuthContext';
 import { toast } from 'react-toastify';
 import axios from 'axios';
 
@@ -16,6 +18,7 @@ const Navbar = () => {
 
   const { openSignIn } = useClerk()
   const { user } = useUser()
+  const { updateDemoRole } = useDemoAuth() || {}
 
   const becomeEducator = async () => {
 
@@ -31,6 +34,7 @@ const Navbar = () => {
       if (data.success) {
         toast.success(data.message)
         setIsEducator(true)
+        updateDemoRole?.('educator')
       } else {
         toast.error(data.message)
       }

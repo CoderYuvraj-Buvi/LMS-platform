@@ -1,0 +1,289 @@
+{
+  "users": [
+    {
+      "_id": "user_demo_student",
+      "name": "Demo Student",
+      "email": "student@edemy.demo",
+      "imageUrl": "/images/profile_img.png",
+      "role": "student",
+      "enrolledCourses": [
+        "605c72efb3f1c2b1f8e4e1a1",
+        "605c72efb3f1c2b1f8e4e1a2"
+      ]
+    },
+    {
+      "_id": "user_demo_educator",
+      "name": "GreatStack Educator",
+      "email": "educator@edemy.demo",
+      "imageUrl": "/images/profile_img2.png",
+      "role": "educator",
+      "enrolledCourses": [
+        "605c72efb3f1c2b1f8e4e1a3"
+      ]
+    },
+    {
+      "_id": "user_demo_student_2",
+      "name": "Alison Powell",
+      "email": "alison@edemy.demo",
+      "imageUrl": "/images/profile_img3.png",
+      "role": "student",
+      "enrolledCourses": [
+        "605c72efb3f1c2b1f8e4e1a1",
+        "605c72efb3f1c2b1f8e4e1a4"
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "_id": "605c72efb3f1c2b1f8e4e1a1",
+      "courseTitle": "Introduction to JavaScript",
+      "courseDescription": "<h2>Learn the Basics of JavaScript</h2><p>JavaScript is a versatile programming language that powers the web. In this course, you will learn syntax, data types, DOM manipulation, and asynchronous programming.</p><ul><li>Understand the basics of programming</li><li>Learn how to manipulate the DOM</li><li>Create dynamic web applications</li></ul>",
+      "courseThumbnail": "/images/course_1.png",
+      "coursePrice": 49.99,
+      "isPublished": true,
+      "discount": 20,
+      "educator": "user_demo_educator",
+      "createdAt": "2025-01-10T10:00:00.000Z",
+      "courseRatings": [
+        { "userId": "user_demo_student", "rating": 5 },
+        { "userId": "user_demo_student_2", "rating": 4 }
+      ],
+      "enrolledStudents": [
+        "user_demo_student",
+        "user_demo_student_2"
+      ],
+      "courseContent": [
+        {
+          "chapterId": "chapter1",
+          "chapterOrder": 1,
+          "chapterTitle": "Getting Started with JavaScript",
+          "chapterContent": [
+            {
+              "lectureId": "lecture1",
+              "lectureTitle": "What is JavaScript?",
+              "lectureDuration": 16,
+              "lectureUrl": "https://youtu.be/CBWnBi-awSA",
+              "isPreviewFree": true,
+              "lectureOrder": 1
+            },
+            {
+              "lectureId": "lecture2",
+              "lectureTitle": "Setting Up Your Environment",
+              "lectureDuration": 19,
+              "lectureUrl": "https://youtu.be/4l87c2aeB4I",
+              "isPreviewFree": false,
+              "lectureOrder": 2
+            }
+          ]
+        },
+        {
+          "chapterId": "chapter2",
+          "chapterOrder": 2,
+          "chapterTitle": "Variables and Data Types",
+          "chapterContent": [
+            {
+              "lectureId": "lecture3",
+              "lectureTitle": "Understanding Variables",
+              "lectureDuration": 20,
+              "lectureUrl": "https://youtu.be/pZQeBJsGoDQ",
+              "isPreviewFree": true,
+              "lectureOrder": 1
+            },
+            {
+              "lectureId": "lecture4",
+              "lectureTitle": "Data Types in JavaScript",
+              "lectureDuration": 14,
+              "lectureUrl": "https://youtu.be/ufHT2WEkkC4",
+              "isPreviewFree": false,
+              "lectureOrder": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "_id": "605c72efb3f1c2b1f8e4e1a2",
+      "courseTitle": "Advanced Python Programming",
+      "courseDescription": "<h2>Deep Dive into Python</h2><p>Master decorators, generators, object-oriented design, and asynchronous Python workflows for scalable backend and data engineering projects.</p><ul><li>Master advanced Python features</li><li>Build modular, maintainable packages</li><li>Apply OOP and concurrency patterns</li></ul>",
+      "courseThumbnail": "/images/course_2.png",
+      "coursePrice": 79.99,
+      "isPublished": true,
+      "discount": 15,
+      "educator": "user_demo_educator",
+      "createdAt": "2025-01-12T10:00:00.000Z",
+      "courseRatings": [
+        { "userId": "user_demo_student", "rating": 5 }
+      ],
+      "enrolledStudents": [
+        "user_demo_student"
+      ],
+      "courseContent": [
+        {
+          "chapterId": "py_ch1",
+          "chapterOrder": 1,
+          "chapterTitle": "Advanced Data Structures",
+          "chapterContent": [
+            {
+              "lectureId": "py_lec1",
+              "lectureTitle": "Lists and Tuples",
+              "lectureDuration": 18,
+              "lectureUrl": "https://youtu.be/HdLIMoQkXFA",
+              "isPreviewFree": true,
+              "lectureOrder": 1
+            },
+            {
+              "lectureId": "py_lec2",
+              "lectureTitle": "Dictionaries and Sets",
+              "lectureDuration": 22,
+              "lectureUrl": "https://youtu.be/HdLIMoQkXFA",
+              "isPreviewFree": false,
+              "lectureOrder": 2
+            }
+          ]
+        },
+        {
+          "chapterId": "py_ch2",
+          "chapterOrder": 2,
+          "chapterTitle": "Object-Oriented Programming",
+          "chapterContent": [
+            {
+              "lectureId": "py_lec3",
+              "lectureTitle": "Classes and Objects",
+              "lectureDuration": 25,
+              "lectureUrl": "https://youtu.be/HdLIMoQkXFA",
+              "isPreviewFree": true,
+              "lectureOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "_id": "605c72efb3f1c2b1f8e4e1a3",
+      "courseTitle": "Web Development Bootcamp",
+      "courseDescription": "<h2>Become a Full-Stack Web Developer</h2><p>Learn HTML, CSS, React, Node.js, and REST APIs through hands-on projects designed to take you from zero to production-ready apps.</p><ul><li>Build responsive UIs with Tailwind CSS</li><li>Create full-stack React + Express apps</li><li>Understand deployment and state management</li></ul>",
+      "courseThumbnail": "/images/course_3.png",
+      "coursePrice": 99.99,
+      "isPublished": true,
+      "discount": 25,
+      "educator": "user_demo_educator",
+      "createdAt": "2025-01-15T10:00:00.000Z",
+      "courseRatings": [
+        { "userId": "user_demo_educator", "rating": 5 }
+      ],
+      "enrolledStudents": [
+        "user_demo_educator"
+      ],
+      "courseContent": [
+        {
+          "chapterId": "web_ch1",
+          "chapterOrder": 1,
+          "chapterTitle": "HTML & CSS Essentials",
+          "chapterContent": [
+            {
+              "lectureId": "web_lec1",
+              "lectureTitle": "Introduction to HTML",
+              "lectureDuration": 15,
+              "lectureUrl": "https://youtu.be/668nUCeBHyY",
+              "isPreviewFree": true,
+              "lectureOrder": 1
+            },
+            {
+              "lectureId": "web_lec2",
+              "lectureTitle": "Modern CSS & Flexbox",
+              "lectureDuration": 24,
+              "lectureUrl": "https://youtu.be/668nUCeBHyY",
+              "isPreviewFree": false,
+              "lectureOrder": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "_id": "605c72efb3f1c2b1f8e4e1a4",
+      "courseTitle": "Data Science with Python",
+      "courseDescription": "<h2>Master Data Science & Analytics</h2><p>Explore data cleaning, visualization, and machine learning fundamentals with NumPy, Pandas, and Scikit-learn.</p><ul><li>Analyze real-world datasets</li><li>Create clear visual reports</li><li>Train and evaluate ML models</li></ul>",
+      "courseThumbnail": "/images/course_4.png",
+      "coursePrice": 89.99,
+      "isPublished": true,
+      "discount": 20,
+      "educator": "user_demo_educator",
+      "createdAt": "2025-01-18T10:00:00.000Z",
+      "courseRatings": [
+        { "userId": "user_demo_student_2", "rating": 4 }
+      ],
+      "enrolledStudents": [
+        "user_demo_student_2"
+      ],
+      "courseContent": [
+        {
+          "chapterId": "ds_ch1",
+          "chapterOrder": 1,
+          "chapterTitle": "Introduction to Data Science",
+          "chapterContent": [
+            {
+              "lectureId": "ds_lec1",
+              "lectureTitle": "What is Data Science?",
+              "lectureDuration": 14,
+              "lectureUrl": "https://youtu.be/-HeadgoqJ7A",
+              "isPreviewFree": true,
+              "lectureOrder": 1
+            },
+            {
+              "lectureId": "ds_lec2",
+              "lectureTitle": "Data Collection & Cleaning",
+              "lectureDuration": 21,
+              "lectureUrl": "https://youtu.be/-HeadgoqJ7A",
+              "isPreviewFree": false,
+              "lectureOrder": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "purchases": [
+    {
+      "_id": "purchase_1",
+      "courseId": "605c72efb3f1c2b1f8e4e1a1",
+      "userId": "user_demo_student",
+      "amount": 39.99,
+      "status": "completed",
+      "createdAt": "2025-01-20T09:30:00.000Z"
+    },
+    {
+      "_id": "purchase_2",
+      "courseId": "605c72efb3f1c2b1f8e4e1a2",
+      "userId": "user_demo_student",
+      "amount": 67.99,
+      "status": "completed",
+      "createdAt": "2025-01-21T14:15:00.000Z"
+    },
+    {
+      "_id": "purchase_3",
+      "courseId": "605c72efb3f1c2b1f8e4e1a1",
+      "userId": "user_demo_student_2",
+      "amount": 39.99,
+      "status": "completed",
+      "createdAt": "2025-01-22T11:45:00.000Z"
+    },
+    {
+      "_id": "purchase_4",
+      "courseId": "605c72efb3f1c2b1f8e4e1a4",
+      "userId": "user_demo_student_2",
+      "amount": 71.99,
+      "status": "completed",
+      "createdAt": "2025-01-23T16:20:00.000Z"
+    }
+  ],
+  "courseProgress": [
+    {
+      "_id": "progress_1",
+      "userId": "user_demo_student",
+      "courseId": "605c72efb3f1c2b1f8e4e1a1",
+      "completed": false,
+      "lectureCompleted": ["lecture1"]
+    }
+  ]
+}
