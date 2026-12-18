@@ -19,6 +19,15 @@ lms-full-stack/
     └── vercel.json
 ```
 
+## Local Demo Mode (No External API Keys Required)
+
+For quick local previewing without MongoDB, Clerk, Stripe, or Cloudinary credentials, the project is configured to run in **Demo Mode**:
+
+- **Demo Database**: `server/data/demoDatabase.json` (accessed via `server/configs/demoDb.js`) provides pre-populated courses, demo users (`Demo Student` and `GreatStack Educator`), enrollments, purchases, and lecture progress.
+- **Passwordless Demo Auth**: `client/src/context/DemoAuthContext.jsx` provides a quick sign-in modal supporting 1-click demo accounts or custom name/email sign-in without passwords.
+- **Direct Demo Enrollment**: Enrolling in a course records the purchase directly in `demoDatabase.json` without redirecting to Stripe.
+- **Default Ports**: Backend runs on `http://localhost:5001` (to avoid macOS AirPlay Receiver on port `5000`) and frontend runs on `http://localhost:5173`.
+
 ## Prerequisites
 
 - Node.js (v18+ recommended) and npm
