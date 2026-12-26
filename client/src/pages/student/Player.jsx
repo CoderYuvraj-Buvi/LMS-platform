@@ -26,7 +26,7 @@ const Player = () => {
       if (course._id === courseId) {
         setCourseData(course)
         course.courseRatings.map((item) => {
-          if (item.userId === userData._id) {
+          if (userData && item.userId === userData._id) {
             setInitialRating(item.rating)
           }
         })
@@ -46,7 +46,7 @@ const Player = () => {
     if (enrolledCourses.length > 0) {
       getCourseData()
     }
-  }, [enrolledCourses])
+  }, [enrolledCourses, userData])
 
   const markLectureAsCompleted = async (lectureId) => {
 

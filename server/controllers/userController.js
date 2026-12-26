@@ -6,7 +6,9 @@
 // import stripe from "stripe"
 import { readDemoDB, writeDemoDB } from "../configs/demoDb.js"
 
-// Basic Demo Login (no authentication / password required)
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Basic Demo Login (validates email format only, no password/authentication)
 export const demoLogin = async (req, res) => {
     try {
         const { userId, name, email, role } = req.body || {}
@@ -15,28 +17,36 @@ export const demoLogin = async (req, res) => {
         let user = null
         if (userId) {
             user = db.users.find((u) => u._id === userId)
-        } else if (email) {
-            user = db.users.find((u) => u.email.toLowerCase() === String(email).toLowerCase())
-        }
-
-        if (!user) {
-            const normalizedRole = role === 'educator' ? 'educator' : 'student'
-            const newId = `user_demo_${Date.now()}`
-            user = {
-                _id: newId,
-                name: name?.trim() || 'Guest User',
-                email: email?.trim() || `${newId}@edemy.demo`,
-                imageUrl: normalizedRole === 'educator' ? '/images/profile_img2.png' : '/images/profile_img.png',
-                role: normalizedRole,
-                enrolledCourses: ['605c72efb3f1c2b1f8e4e1a1']
+            if (!user) {
+                return res.status(404).json({ success: false, message: 'Demo user not found' })
             }
-            db.users.push(user)
-
-            const starterCourse = db.courses.find((c) => c._id === '605c72efb3f1c2b1f8e4e1a1')
-            if (starterCourse && !starterCourse.enrolledStudents.includes(user._id)) {
-                starterCourse.enrolledStudents.push(user._id)
+        } else {
+            const cleanEmail = String(email || '').trim()
+            if (!EMAIL_REGEX.test(cleanEmail)) {
+                return res.status(400).json({ success: false, message: 'Please enter a valid email address' })
             }
-            writeDemoDB(db)
+
+            user = db.users.find((u) => u.email.toLowerCase() === cleanEmail.toLowerCase())
+
+            if (!user) {
+                const normalizedRole = role === 'educator' ? 'educator' : 'student'
+                const newId = `user_demo_${Date.now()}`
+                user = {
+                    _id: newId,
+                    name: name?.trim() || cleanEmail.split('@')[0],
+                    email: cleanEmail,
+                    imageUrl: normalizedRole === 'educator' ? '/images/profile_img2.png' : '/images/profile_img.png',
+                    role: normalizedRole,
+                    enrolledCourses: ['605c72efb3f1c2b1f8e4e1a1']
+                }
+                db.users.push(user)
+
+                const starterCourse = db.courses.find((c) => c._id === '605c72efb3f1c2b1f8e4e1a1')
+                if (starterCourse && !starterCourse.enrolledStudents.includes(user._id)) {
+                    starterCourse.enrolledStudents.push(user._id)
+                }
+                writeDemoDB(db)
+            }
         }
 
         res.json({ success: true, user })
@@ -64,7 +74,7 @@ export const getUserData = async (req, res) => {
     }
 }
 
-// Purchase Course (Stripe disconnected — enrolls directly in demo database)
+// Start Course Purchase (creates pending purchase & redirects to Demo Checkout page)
 export const purchaseCourse = async (req, res) => {
 
     try {
@@ -80,6 +90,10 @@ export const purchaseCourse = async (req, res) => {
             return res.json({ success: false, message: 'Data Not Found' })
         }
 
+        if (userData.enrolledCourses.includes(courseData._id)) {
+            return res.json({ success: false, message: 'Already Enrolled in this course' })
+        }
+
         const amount = Number((courseData.coursePrice - courseData.discount * courseData.coursePrice / 100).toFixed(2))
 
         const newPurchase = {
@@ -87,10 +101,86 @@ export const purchaseCourse = async (req, res) => {
             courseId: courseData._id,
             userId,
             amount,
-            status: 'completed',
+            status: 'pending',
             createdAt: new Date().toISOString()
         }
         db.purchases.push(newPurchase)
+        writeDemoDB(db)
+
+        // Original Stripe Checkout flow (disconnected):
+        // const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
+        // const session = await stripeInstance.checkout.sessions.create({ ... })
+        // res.json({ success: true, session_url: session.url });
+
+        res.json({
+            success: true,
+            purchaseId: newPurchase._id,
+            session_url: `/checkout/${newPurchase._id}`
+        })
+
+    } catch (error) {
+        res.json({ success: false, message: error.message });
+    }
+}
+
+// Get Pending Checkout Session Details
+export const getCheckoutDetails = async (req, res) => {
+    try {
+        const userId = req.auth.userId
+        const { purchaseId } = req.params
+        const db = readDemoDB()
+
+        const purchase = db.purchases.find((p) => p._id === purchaseId && p.userId === userId)
+        if (!purchase) {
+            return res.status(404).json({ success: false, message: 'Checkout session not found' })
+        }
+
+        const course = db.courses.find((c) => c._id === purchase.courseId)
+        if (!course) {
+            return res.status(404).json({ success: false, message: 'Course not found' })
+        }
+
+        const educator = db.users.find((u) => u._id === course.educator)
+
+        res.json({
+            success: true,
+            checkout: {
+                purchaseId: purchase._id,
+                status: purchase.status,
+                amount: purchase.amount,
+                courseId: course._id,
+                courseTitle: course.courseTitle,
+                courseThumbnail: course.courseThumbnail,
+                coursePrice: course.coursePrice,
+                discount: course.discount,
+                educatorName: educator?.name || 'Demo Educator'
+            }
+        })
+    } catch (error) {
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// Confirm Demo Payment (simulates payment completion without Stripe)
+export const confirmDemoPayment = async (req, res) => {
+    try {
+        const userId = req.auth.userId
+        const { purchaseId } = req.body
+        const db = readDemoDB()
+
+        const purchase = db.purchases.find((p) => p._id === purchaseId && p.userId === userId)
+        if (!purchase) {
+            return res.status(404).json({ success: false, message: 'Purchase not found' })
+        }
+
+        const courseData = db.courses.find((c) => c._id === purchase.courseId)
+        const userData = db.users.find((u) => u._id === userId)
+
+        if (!courseData || !userData) {
+            return res.status(404).json({ success: false, message: 'Course or user not found' })
+        }
+
+        purchase.status = 'completed'
 
         if (!courseData.enrolledStudents.includes(userData._id)) {
             courseData.enrolledStudents.push(userData._id)
@@ -101,19 +191,13 @@ export const purchaseCourse = async (req, res) => {
 
         writeDemoDB(db)
 
-        // Original Stripe Checkout flow (disconnected):
-        // const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
-        // const session = await stripeInstance.checkout.sessions.create({ ... })
-        // res.json({ success: true, session_url: session.url });
-
         res.json({
             success: true,
-            enrolled: true,
-            message: 'Enrolled successfully (Demo Mode — Stripe disconnected)'
+            message: 'Payment confirmed! Redirecting to your enrollments...',
+            redirectUrl: '/loading/my-enrollments'
         })
-
     } catch (error) {
-        res.json({ success: false, message: error.message });
+        res.json({ success: false, message: error.message })
     }
 }
 

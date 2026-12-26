@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 const DemoAuthContext = createContext(null);
 const STORAGE_KEY = 'edemy_demo_user';
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const toClerkLikeUser = (dbUser) => {
   if (!dbUser) return null;
@@ -33,6 +34,7 @@ export const DemoAuthProvider = ({ children }) => {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [role, setRole] = useState('student');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -68,7 +70,14 @@ export const DemoAuthProvider = ({ children }) => {
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    performDemoLogin({ name, email, role });
+    const cleanEmail = email.trim();
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      setEmailError('Please enter a valid email address (e.g. name@example.com)');
+      toast.error('Please enter a valid email address');
+      return;
+    }
+    setEmailError('');
+    performDemoLogin({ name: name.trim(), email: cleanEmail, role });
   };
 
   const openSignIn = () => setShowAuthModal(true);
@@ -136,7 +145,7 @@ export const DemoAuthProvider = ({ children }) => {
               <div className="flex-grow border-t border-gray-200" />
             </div>
 
-            <form onSubmit={handleFormSubmit} className="space-y-3">
+            <form onSubmit={handleFormSubmit} noValidate className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Full Name</label>
                 <input
@@ -155,10 +164,16 @@ export const DemoAuthProvider = ({ children }) => {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError('');
+                  }}
                   placeholder="alex@example.com"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500"
+                  className={`w-full border rounded-lg px-3 py-2 text-sm outline-none ${
+                    emailError ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'
+                  }`}
                 />
+                {emailError && <p className="text-xs text-red-600 mt-1">{emailError}</p>}
               </div>
 
               <div>

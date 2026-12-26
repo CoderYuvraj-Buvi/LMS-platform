@@ -75,7 +75,11 @@ const CourseDetails = () => {
 
       if (data.success) {
         if (data.session_url) {
-          window.location.replace(data.session_url)
+          if (data.session_url.startsWith('http')) {
+            window.location.replace(data.session_url)
+          } else {
+            navigate(data.session_url)
+          }
         } else {
           toast.success(data.message || 'Enrolled successfully!')
           await Promise.all([fetchUserData(), fetchUserEnrolledCourses(), fetchAllCourses()])

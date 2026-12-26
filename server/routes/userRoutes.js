@@ -1,5 +1,5 @@
 import express from 'express'
-import { addUserRating, demoLogin, getUserCourseProgress, getUserData, purchaseCourse, updateUserCourseProgress, userEnrolledCourses } from '../controllers/userController.js';
+import { addUserRating, confirmDemoPayment, demoLogin, getCheckoutDetails, getUserCourseProgress, getUserData, purchaseCourse, updateUserCourseProgress, userEnrolledCourses } from '../controllers/userController.js';
 import { protectUser } from '../middlewares/authMiddleware.js';
 
 
@@ -11,6 +11,8 @@ userRouter.post('/demo-login', demoLogin)
 // Get user Data
 userRouter.get('/data', protectUser, getUserData)
 userRouter.post('/purchase', protectUser, purchaseCourse)
+userRouter.get('/checkout/:purchaseId', protectUser, getCheckoutDetails)
+userRouter.post('/confirm-payment', protectUser, confirmDemoPayment)
 userRouter.get('/enrolled-courses', protectUser, userEnrolledCourses)
 userRouter.post('/update-course-progress', protectUser, updateUserCourseProgress)
 userRouter.post('/get-course-progress', protectUser, getUserCourseProgress)

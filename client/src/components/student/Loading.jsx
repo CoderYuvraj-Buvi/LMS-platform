@@ -9,12 +9,12 @@ const Loading = () => {
     if (path) {
       const timer = setTimeout(() => {
         navigate(`/${path}`);
-      }, 5000);
+      }, 2500);
 
       // Cleanup the timer on component unmount
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [path, navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">
