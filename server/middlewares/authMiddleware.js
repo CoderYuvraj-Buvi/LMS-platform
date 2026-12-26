@@ -1,6 +1,6 @@
-// Disconnected Clerk client for local demo mode:
+// Disconnected Clerk client (preserved):
 // import { clerkClient } from "@clerk/express"
-import { readDemoDB } from "../configs/demoDb.js"
+import User from "../models/User.js"
 
 // Middleware ( Protect Authenticated User Routes )
 export const protectUser = (req, res, next) => {
@@ -27,8 +27,7 @@ export const protectEducator = async (req, res, next) => {
         //     return res.status(403).json({success:false, message: 'Unauthorized Access'})
         // }
 
-        const db = readDemoDB()
-        const user = db.users.find((u) => u._id === userId)
+        const user = await User.findById(userId)
 
         if (!user || user.role !== 'educator') {
             return res.status(403).json({ success: false, message: 'Unauthorized Access' })

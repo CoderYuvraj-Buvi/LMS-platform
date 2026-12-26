@@ -1,11 +1,11 @@
 # LMS-platform (Edemy)
 
-A full-stack Learning Management System (LMS) platform built with the MERN stack, Clerk authentication, Stripe payments, and Cloudinary media storage.
+A full-stack Learning Management System (LMS) platform built with the MERN stack, MongoDB Atlas, Cloudinary media storage, email-format demo login, and a built-in Checkout confirmation flow (with Clerk and Stripe code preserved separately).
 
 ## Tech Stack
 
-- **Frontend (`client/`)**: React 18, Vite, Tailwind CSS, React Router, Clerk (`@clerk/clerk-react`), Axios, Quill, React YouTube
-- **Backend (`server/`)**: Node.js, Express, MongoDB + Mongoose, Clerk (`@clerk/express`), Svix (Clerk webhooks), Stripe, Cloudinary, Multer
+- **Frontend (`client/`)**: React 18, Vite, Tailwind CSS, React Router, Axios, Quill, React YouTube
+- **Backend (`server/`)**: Node.js, Express, MongoDB + Mongoose, Cloudinary, Multer (in-memory upload)
 
 ## Project Structure
 
@@ -19,23 +19,19 @@ lms-full-stack/
     └── vercel.json
 ```
 
-## Local Demo Mode (No External API Keys Required)
+## Features & Active Auth / Payment Mode
 
-For quick local previewing without MongoDB, Clerk, Stripe, or Cloudinary credentials, the project is configured to run in **Demo Mode**:
-
-- **Demo Database**: `server/data/demoDatabase.json` (accessed via `server/configs/demoDb.js`) provides pre-populated courses, demo users (`Demo Student` and `GreatStack Educator`), enrollments, purchases, and lecture progress.
-- **Passwordless Demo Auth**: `client/src/context/DemoAuthContext.jsx` provides a quick sign-in modal supporting 1-click demo accounts or custom name/email sign-in without passwords.
-- **Direct Demo Enrollment**: Enrolling in a course records the purchase directly in `demoDatabase.json` without redirecting to Stripe.
-- **Default Ports**: Backend runs on `http://localhost:5001` (to avoid macOS AirPlay Receiver on port `5000`) and frontend runs on `http://localhost:5173`.
+- **Email-Format Login (`DemoAuthContext`)**: Users sign in with any valid email format (`name@example.com`, no password required) or choose a 1-click **Demo Student** / **Demo Educator** account, stored in MongoDB.
+- **Demo Checkout Flow (`/checkout/:purchaseId`)**: Clicking **Enroll Now** creates a `pending` purchase in MongoDB, opens a Checkout order summary page, and completes enrollment when the user clicks **Confirm Payment** (no Stripe charge required).
+- **Auto-Seeded Starter Data**: On first request against an empty MongoDB database, `server/configs/seedDb.js` automatically seeds the starter courses, demo users, purchases, and progress from `server/data/demoDatabase.json`.
+- **Cloud Media Uploads**: Educator course thumbnails upload directly from memory buffer to Cloudinary (`edemy-courses` folder).
 
 ## Prerequisites
 
 - Node.js (v18+ recommended) and npm
-- MongoDB database (Atlas or local)
-- Accounts & API keys for:
-  - [Clerk](https://clerk.com/) (Auth + Webhook)
-  - [Stripe](https://stripe.com/) (Checkout + Webhook)
-  - [Cloudinary](https://cloudinary.com/) (Course thumbnail uploads)
+- **MongoDB Atlas** cluster (allow `0.0.0.0/0` in Network Access for serverless deployments)
+- **Cloudinary** account (Cloud Name, API Key, API Secret)
+- *(Clerk and Stripe keys are NOT required unless you re-enable them)*
 
 ## Environment Setup
 
@@ -45,13 +41,12 @@ For quick local previewing without MongoDB, Clerk, Stripe, or Cloudinary credent
    cp server/.env.example server/.env
    ```
 
-   Fill in all variables in `server/.env`:
+   Required variables:
    - `CURRENCY` — e.g. `USD`
-   - `CORS_ORIGIN` — e.g. `http://localhost:5173` (comma-separated for multiple origins)
-   - `MONGODB_URI` — MongoDB connection string (without trailing `/lms`)
+   - `PORT` — e.g. `5001` (local dev; Vercel sets this automatically)
+   - `CORS_ORIGIN` — e.g. `http://localhost:5173` locally, or `https://your-frontend.vercel.app` in production
+   - `MONGODB_URI` — MongoDB Atlas connection string (e.g. `mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net`)
    - `CLOUDINARY_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_SECRET_KEY`
-   - `CLERK_WEBHOOK_SECRET`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`
-   - `STRIPE_WEBHOOK_SECRET`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`
 
 2. **Frontend (`client/.env`)**
 
@@ -59,14 +54,13 @@ For quick local previewing without MongoDB, Clerk, Stripe, or Cloudinary credent
    cp client/.env.example client/.env
    ```
 
-   Fill in all variables in `client/.env`:
-   - `VITE_CLERK_PUBLISHABLE_KEY`
-   - `VITE_BACKEND_URL` — e.g. `http://localhost:5000`
+   Required variables:
+   - `VITE_BACKEND_URL` — e.g. `http://localhost:5001` locally, or `https://your-backend.vercel.app` in production
    - `VITE_CURRENCY` — e.g. `$`
 
 ## Running Locally
 
-1. **Install dependencies and start the backend**
+1. **Start the backend**
 
    ```bash
    cd server
@@ -74,7 +68,7 @@ For quick local previewing without MongoDB, Clerk, Stripe, or Cloudinary credent
    npm run server
    ```
 
-2. **Install dependencies and start the frontend**
+2. **Start the frontend**
 
    ```bash
    cd client
@@ -82,13 +76,11 @@ For quick local previewing without MongoDB, Clerk, Stripe, or Cloudinary credent
    npm run dev
    ```
 
-3. **Webhooks (Local Testing)**
+## Deploying to Vercel
 
-   - **Clerk Webhook**: Forward Clerk user events (`user.created`, `user.updated`, `user.deleted`) to `POST /clerk` (using ngrok or similar tunnel) and set `CLERK_WEBHOOK_SECRET`.
-   - **Stripe Webhook**: Forward `payment_intent.succeeded` and `payment_intent.payment_failed` to `POST /stripe` using the Stripe CLI:
-     ```bash
-     stripe listen --forward-to localhost:5000/stripe
-     ```
+1. **Backend (`server/`)**: Create a Vercel project with Root Directory `server` and add `CURRENCY`, `CORS_ORIGIN`, `MONGODB_URI`, `CLOUDINARY_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_SECRET_KEY` in Environment Variables.
+2. **Frontend (`client/`)**: Create a Vercel project with Root Directory `client` (Build: `npm run build`, Output: `dist`) and add `VITE_BACKEND_URL` (your deployed backend URL) and `VITE_CURRENCY`.
+3. Update `CORS_ORIGIN` on the backend to your deployed frontend URL and redeploy the backend.
 
 ## Scripts
 
